@@ -145,4 +145,22 @@ public class AuthApiTests : IClassFixture<AuthApiTests.Factory>
         var resp = await c.PostAsJsonAsync("/api/auth/google", new GoogleLoginRequest("kode", "verifier", "http://127.0.0.1:1/"));
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
     }
+
+    [Theory]
+    [InlineData("{\"longitude\":104,\"confidence\":80,\"incidentTime\":\"2026-11-29T08:00:00\",\"reportedBy\":\"Tes\",\"status\":\"Active\"}", "Latitude wajib")]   // lat tidak dikirim
+    [InlineData("{\"latitude\":null,\"longitude\":104,\"confidence\":80,\"incidentTime\":\"2026-11-29T08:00:00\",\"reportedBy\":\"Tes\",\"status\":\"Active\"}", "Latitude wajib")]
+    [InlineData("{\"latitude\":200,\"longitude\":104,\"confidence\":80,\"incidentTime\":\"2026-11-29T08:00:00\",\"reportedBy\":\"Tes\",\"status\":\"Active\"}", "antara -90 dan 90")]
+    [InlineData("{\"latitude\":-2,\"longitude\":-500,\"confidence\":80,\"incidentTime\":\"2026-11-29T08:00:00\",\"reportedBy\":\"Tes\",\"status\":\"Active\"}", "antara -180 dan 180")]
+    [InlineData("{\"latitude\":\"\",\"longitude\":104,\"confidence\":80,\"incidentTime\":\"2026-11-29T08:00:00\",\"reportedBy\":\"Tes\",\"status\":\"Active\"}", "tidak lengkap atau formatnya salah")]
+    public async Task AddManualHotspot_InvalidCoordinates_Gives400WithMessage_AndSavesNothing(string json, string expected)
+    {
+        var admin = await LoginAsync("admin@ignis.example");
+        var before = (await admin.GetFromJsonAsync<List<HotspotDto>>("/api/hotspots", Json))!.Count;
+
+        var resp = await admin.PostAsync("/api/hotspots/manual", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Contains(expected, await resp.Content.ReadAsStringAsync());
+        Assert.Equal(before, (await admin.GetFromJsonAsync<List<HotspotDto>>("/api/hotspots", Json))!.Count);
+    }
 }

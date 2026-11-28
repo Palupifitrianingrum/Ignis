@@ -13,6 +13,10 @@ public static class ErrorHandling
     {
         try { await next(); }
         catch (DomainException ex) { await Write(ctx, StatusCodes.Status400BadRequest, ex.Message); }
+        catch (BadHttpRequestException) when (!ctx.Response.HasStarted)
+        {
+            await Write(ctx, StatusCodes.Status400BadRequest, "Data yang dikirim tidak lengkap atau formatnya salah. Periksa kembali isian Anda.");
+        }
         catch (AuthException ex) { await Write(ctx, StatusCodes.Status401Unauthorized, ex.Message); }
         catch (TooManyAttemptsException ex)
         {

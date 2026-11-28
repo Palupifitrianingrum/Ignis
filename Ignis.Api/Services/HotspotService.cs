@@ -21,11 +21,17 @@ public sealed class HotspotService(AppDbContext db, ActivityLogService log)
     public Task<Hotspot?> GetByIdAsync(string id, CancellationToken ct = default) =>
         db.Hotspots.AsNoTracking().FirstOrDefaultAsync(h => h.Id == id, ct);
 
+    private static double Need(double? value, string name) =>
+        value is { } v && double.IsFinite(v) ? v : throw new DomainException($"{name} wajib diisi dengan angka yang valid.");
+
+    private static DateTime NeedTime(DateTime? value) =>
+        value is { } v && v != default ? v : throw new DomainException("Waktu kejadian wajib diisi.");
+
     /// <summary>Tambah hotspot manual. Validasi dilakukan konstruktor ManualHotspot (melempar DomainException).</summary>
     public async Task<ManualHotspot> AddManualAsync(ManualHotspotRequest req, CancellationToken ct = default)
     {
-        var hotspot = new ManualHotspot(req.Latitude, req.Longitude, req.Confidence, req.IncidentTime,
-                                        req.ReportedBy, req.Note, req.Status);
+        var hotspot = new ManualHotspot(Need(req.Latitude, "Latitude"), Need(req.Longitude, "Longitude"), Need(req.Confidence, "Tingkat keyakinan"),
+                                        NeedTime(req.IncidentTime), req.ReportedBy, req.Note, req.Status);
         hotspot.AssignId(await db.NextIdAsync(IdKind.Hotspot, ct));
         db.Hotspots.Add(hotspot);
         await db.SaveChangesAsync(ct);
@@ -39,7 +45,8 @@ public sealed class HotspotService(AppDbContext db, ActivityLogService log)
         if (existing is not ManualHotspot manual || !existing.IsEditable)
             throw new DomainException("Hotspot satelit bersumber dari API dan tidak dapat diubah.");
 
-        manual.UpdateReport(req.Latitude, req.Longitude, req.Confidence, req.IncidentTime, req.ReportedBy, req.Note, req.Status);
+        manual.UpdateReport(Need(req.Latitude, "Latitude"), Need(req.Longitude, "Longitude"), Need(req.Confidence, "Tingkat keyakinan"),
+                            NeedTime(req.IncidentTime), req.ReportedBy, req.Note, req.Status);
         await db.SaveChangesAsync(ct);
         await log.AddAsync($"Admin mengubah hotspot {id}", ct);
         return manual;

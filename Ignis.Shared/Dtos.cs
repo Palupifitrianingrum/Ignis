@@ -24,12 +24,12 @@ public sealed record HotspotDto(
     string? Note,
     DateTime? IncidentTime);
 
-/// <summary>Input tambah/ubah hotspot manual.</summary>
+/// <summary>Input tambah/ubah hotspot manual. Angka dan waktu bertipe nullable agar field yang tidak dikirim terdeteksi (bukan diam-diam menjadi 0).</summary>
 public sealed record ManualHotspotRequest(
-    double Latitude,
-    double Longitude,
-    double Confidence,
-    DateTime IncidentTime,
+    double? Latitude,
+    double? Longitude,
+    double? Confidence,
+    DateTime? IncidentTime,
     string ReportedBy,
     string? Note,
     HotspotStatus Status);

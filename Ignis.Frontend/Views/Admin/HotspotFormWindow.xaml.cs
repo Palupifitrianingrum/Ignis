@@ -46,12 +46,14 @@ public partial class HotspotFormWindow : Window
     }
 
     private static bool TryD(string s, out double v) =>
-        double.TryParse(s.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+        double.TryParse(s.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && double.IsFinite(v);
 
     private void Err(string m) => MessageBox.Show(this, m, "Input tidak valid", MessageBoxButton.OK, MessageBoxImage.Warning);
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
+        if (string.IsNullOrWhiteSpace(TxtLat.Text)) { Err("Latitude wajib diisi."); return; }
+        if (string.IsNullOrWhiteSpace(TxtLon.Text)) { Err("Longitude wajib diisi."); return; }
         if (!TryD(TxtLat.Text, out var lat) || lat < -90 || lat > 90) { Err("Latitude harus berupa angka antara -90 dan 90."); return; }
         if (!TryD(TxtLon.Text, out var lon) || lon < -180 || lon > 180) { Err("Longitude harus berupa angka antara -180 dan 180."); return; }
         if (!TryD(TxtConf.Text, out var conf) || conf < 0 || conf > 100) { Err("Tingkat keyakinan harus antara 0 dan 100."); return; }

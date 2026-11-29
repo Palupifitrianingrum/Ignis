@@ -1,0 +1,31 @@
+# Deploy otomatis Ignis.Api ke Fly.io setiap ada perubahan backend di branch main.
+# Butuh secret repo FLY_API_TOKEN (lihat docs/deploy-flyio.md). Tanpa token, langkah deploy dilewati (workflow tidak gagal).
+name: Deploy backend ke Fly.io
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Ignis.Api/**"
+      - "Ignis.Shared/**"
+      - "Dockerfile"
+      - "fly.toml"
+  workflow_dispatch:
+
+concurrency: fly-deploy   # satu deploy pada satu waktu
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lewati bila token belum diisi
+        if: env.FLY_API_TOKEN == ''
+        run: echo "FLY_API_TOKEN belum diisi, deploy dilewati."
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
+      - name: Deploy
+        if: env.FLY_API_TOKEN != ''
+        run: flyctl deploy --remote-only

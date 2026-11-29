@@ -1,0 +1,34 @@
+# Konfigurasi Fly.io untuk Ignis.Api. Ganti `app` dengan nama unik Anda (lihat docs/deploy-flyio.md).
+app = "ignis-api"
+primary_region = "sin"          # Singapura (dekat dengan database Supabase di Mumbai)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  ASPNETCORE_ENVIRONMENT = "Production"
+  Storage__SeedDemoData = "false"
+  Sync__Enabled = "true"        # sinkronisasi FIRMS otomatis; butuh mesin yang selalu hidup
+  Sync__IntervalHours = "1"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"    # jangan dimatikan saat sepi, supaya sinkronisasi latar tetap jalan
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "10s"
+    grace_period = "40s"
+
+[[mounts]]
+  source = "ignis_data"         # menyimpan kunci enkripsi override API key (DataProtection__KeysPath=/data/keys)
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
